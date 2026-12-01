@@ -110,12 +110,16 @@ enum History {
         NotificationCenter.default.post(name: .snapshotHistoryChanged, object: nil)
     }
 
-    static func copyToPasteboard(_ url: URL) {
-        guard let data = try? Data(contentsOf: url) else { return }
+    /// Puts the image file on the clipboard. Returns the pasteboard's change count afterwards,
+    /// so callers can later tell whether the clipboard still holds this image.
+    @discardableResult
+    static func copyToPasteboard(_ url: URL) -> Int? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
         let pb = NSPasteboard.general
         pb.clearContents()
         if url.pathExtension.lowercased() == "png" { pb.setData(data, forType: .png) }
         if let rep = NSBitmapImageRep(data: data), let tiff = rep.tiffRepresentation { pb.setData(tiff, forType: .tiff) }
+        return pb.changeCount
     }
 }
 

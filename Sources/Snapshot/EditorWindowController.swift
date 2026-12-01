@@ -111,6 +111,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSTool
     private(set) var historyURL: URL?
     private var historyChangeCount = 0
     private var autosaveWork: DispatchWorkItem?
+    /// Pasteboard change count right after Snapshot last put this image on the clipboard
+    /// (set by the app for new captures). If it still matches, nobody has copied anything since.
+    var clipboardToken: Int?
+    /// Canvas change count of the version currently on the clipboard.
+    private var clipboardEditCount = 0
 
     static let swatches: [(String, NSColor)] = [
         ("Red", NSColor(srgbRed: 0.93, green: 0.16, blue: 0.16, alpha: 1)),
@@ -187,6 +192,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSTool
         window?.makeKeyAndOrderFront(nil)
         window?.makeFirstResponder(canvas)
         zoomToFitIfNeeded()
+        if clipboardToken != nil { showHUD("Copied to clipboard") }
     }
 
     // MARK: Controls
@@ -279,6 +285,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSTool
 
     @objc func copyImage(_ sender: Any?) {
         guard let cg = canvas.renderedImage() else { NSSound.beep(); return }
+        if let png = putOnClipboard(cg) { syncHistory(png, force: true) }
+        showHUD("Copied to clipboard")
+    }
+
+    /// Writes the image to the clipboard (PNG + TIFF) and remembers that the clipboard now holds it.
+    @discardableResult
+    private func putOnClipboard(_ cg: CGImage) -> Data? {
         let rep = NSBitmapImageRep(cgImage: cg)
         rep.size = canvas.base.size
         let pb = NSPasteboard.general
@@ -286,8 +299,19 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSTool
         let png = rep.representation(using: .png, properties: [:])
         if let png { pb.setData(png, forType: .png) }
         if let tiff = rep.tiffRepresentation { pb.setData(tiff, forType: .tiff) }
-        if let png { syncHistory(png, force: true) }
-        showHUD("Copied to clipboard")
+        clipboardToken = pb.changeCount
+        clipboardEditCount = canvas.changeCount
+        return png
+    }
+
+    /// If the clipboard still holds this screenshot (nothing else was copied since), replace it
+    /// with the edited version, so pasting elsewhere gives the annotated image.
+    private func refreshClipboardIfOurs(commitEditing: Bool) {
+        guard let token = clipboardToken, NSPasteboard.general.changeCount == token,
+              canvas.changeCount != clipboardEditCount,
+              let cg = canvas.renderedImage(commitEditing: commitEditing) else { return }
+        putOnClipboard(cg)
+        Log.write("clipboard updated with edits")
     }
 
     @objc func copyAndClose(_ sender: Any?) {
@@ -489,7 +513,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSTool
         if canvas.changeCount != historyChangeCount, let png = pngData() {
             syncHistory(png, force: false)
         }
+        refreshClipboardIfOurs(commitEditing: true)
         onClose?(self)
+    }
+
+    /// Switching to another app (or window) to paste: make the clipboard match the edits.
+    func windowDidResignKey(_ notification: Notification) {
+        refreshClipboardIfOurs(commitEditing: false)
     }
 
     /// Keeps the history copy of this image up to date with the edits.

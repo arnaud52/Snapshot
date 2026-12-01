@@ -1,7 +1,7 @@
 # Snapshot
 
 A small macOS menu-bar app (in the spirit of Greenshot): press **⌘L**, select an area,
-and the capture opens in an editor where you can annotate it, then copy or save it.
+and the capture is copied to the clipboard and opens in an editor where you can annotate it.
 
 ## Build & install
 
@@ -32,6 +32,7 @@ It is also in the menu-bar icon → *Settings…* (⌘,).
 |---|---|
 | Capture area | **⌘L** anywhere (press **Space** during selection to switch to window mode, **Esc** to cancel) |
 | Capture window / full screen | Menu-bar icon |
+| Clipboard | Every capture is copied to the clipboard right away, so you can paste it without editing. If you annotate it, the clipboard is updated with the edited version when you switch to another app or close the editor, unless you copied something else in the meantime |
 | History | Menu-bar icon → *History…*, editor toolbar clock button, or ⌘Y |
 | Annotate an existing image | Menu-bar icon → *Open Image…* or *Edit Image from Clipboard*, or drop an image on the app |
 

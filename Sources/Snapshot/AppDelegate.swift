@@ -252,7 +252,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func capture(_ mode: CaptureMode) {
         Capturer.capture(mode) { [weak self] tmp in
             let saved = History.importCapture(tmp)
-            self?.openEditor(url: saved, historyURL: saved)
+            let token = History.copyToPasteboard(saved)
+            Log.write("capture copied to clipboard=\(token != nil)")
+            self?.openEditor(url: saved, historyURL: saved, clipboardToken: token)
         }
     }
 
@@ -289,17 +291,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: Editors
 
-    private func openEditor(url: URL, historyURL: URL?) {
+    private func openEditor(url: URL, historyURL: URL?, clipboardToken: Int? = nil) {
         guard let base = BaseImage(url: url) else {
             Log.write("could not load image \(url.path)")
             NSSound.beep()
             return
         }
-        openEditor(base: base, historyURL: historyURL)
+        openEditor(base: base, historyURL: historyURL, clipboardToken: clipboardToken)
     }
 
-    private func openEditor(base: BaseImage, historyURL: URL?) {
+    private func openEditor(base: BaseImage, historyURL: URL?, clipboardToken: Int? = nil) {
         let editor = EditorWindowController(base: base, historyURL: historyURL)
+        editor.clipboardToken = clipboardToken
         editor.onShowHistory = { [weak self] in self?.showHistory(nil) }
         editor.onClose = { [weak self] e in
             guard let self else { return }

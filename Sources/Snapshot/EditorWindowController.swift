@@ -40,27 +40,30 @@ private final class SwatchView: NSView {
 }
 
 /// Accent-filled pill button used for the main "Copy" action.
-private final class PrimaryButton: NSButton {
+/// Accent-colored pill button (custom-drawn so it stays blue in inactive windows too).
+final class PrimaryButton: NSButton {
     private let label: String
     private let icon: NSImage?
 
-    init(title: String, symbol: String, target: AnyObject, action: Selector) {
+    init(title: String, symbol: String, target: AnyObject, action: Selector, width: CGFloat = 92) {
         label = title
         let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
             .applying(NSImage.SymbolConfiguration(paletteColors: [.white]))
         icon = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(config)
-        super.init(frame: NSRect(x: 0, y: 0, width: 92, height: 30))
+        super.init(frame: NSRect(x: 0, y: 0, width: width, height: 30))
         self.target = target
         self.action = action
         self.title = ""
         isBordered = false
         setAccessibilityLabel(title)
         translatesAutoresizingMaskIntoConstraints = false
-        widthAnchor.constraint(equalToConstant: 92).isActive = true
+        widthAnchor.constraint(equalToConstant: width).isActive = true
         heightAnchor.constraint(equalToConstant: 30).isActive = true
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func draw(_ dirtyRect: NSRect) {
         let r = bounds.insetBy(dx: 1, dy: 1)

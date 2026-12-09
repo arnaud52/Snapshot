@@ -250,11 +250,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func captureScreen(_ sender: Any?) { capture(.screen) }
 
     private func capture(_ mode: CaptureMode) {
+        CaptureActionPanel.dismissCurrent() // keep the previous bubble out of the new picture
         Capturer.capture(mode) { [weak self] tmp in
             let saved = History.importCapture(tmp)
             let token = History.copyToPasteboard(saved)
             Log.write("capture copied to clipboard=\(token != nil)")
-            self?.openEditor(url: saved, historyURL: saved, clipboardToken: token)
+            // Ask next to the pointer whether to annotate it; it's on the clipboard either way.
+            CaptureActionPanel.show(for: saved, near: NSEvent.mouseLocation) { [weak self] in
+                Log.write("capture bubble: edit")
+                self?.openEditor(url: saved, historyURL: saved, clipboardToken: token)
+            }
         }
     }
 
